@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Professional Water Quality Dashboard</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+    </style>
+</head>
+<body class="bg-slate-900 text-slate-100 min-h-screen p-4 sm:p-6">
+
+    <div class="max-w-7xl mx-auto space-y-6">
+        
+        <!-- HEADER -->
+        <header class="flex flex-col sm:flex-row justify-between items-center bg-slate-800 border border-slate-700 p-6 rounded-2xl shadow-xl gap-4">
+            <div>
+                <h1 class="text-2xl font-bold tracking-tight text-white flex items-center gap-2">
+                    <span class="w-3 h-3 bg-emerald-500 rounded-full animate-pulse"></span>
+                    Smart Water Quality Monitoring
+                </h1>
+                <p class="text-slate-400 text-sm mt-1">Multi-Sensor Telemetry & Historical Analytics Dashboard</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- Tombol Download CSV -->
+                <button onclick="downloadCSV()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-xl transition shadow-lg shadow-emerald-600/20 flex items-center gap-2">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+                    Download CSV
+                </button>
+                <div id="connection-status" class="px-4 py-2 bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-semibold rounded-full">
+                    Live
+                </div>
+            </div>
+        </header>
+
+        <!-- GRID 5 GRAFIK TERPISAH -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            
+            <!-- 1. CHART SUHU -->
+            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-xl flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-semibold text-rose-400 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-rose-500 rounded-full"></span> Suhu Air
+                        </h3>
+                        <div class="text-right">
+                            <span id="val-suhu" class="text-xl font-bold text-white">-- °C</span>
+                        </div>
+                    </div>
+                    <div class="relative h-[220px] w-full">
+                        <canvas id="chartSuhu"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between text-xs text-slate-400">
+                    <span>Max: <strong id="max-suhu" class="text-rose-400">--</strong> °C</span>
+                    <span>Min: <strong id="min-suhu" class="text-blue-400">--</strong> °C</span>
+                </div>
+            </div>
+
+            <!-- 2. CHART PH -->
+            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-xl flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-semibold text-emerald-400 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-emerald-500 rounded-full"></span> pH Air (0 - 14)
+                        </h3>
+                        <div class="text-right">
+                            <span id="val-ph" class="text-xl font-bold text-white">--</span>
+                        </div>
+                    </div>
+                    <div class="relative h-[220px] w-full">
+                        <canvas id="chartPh"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between text-xs text-slate-400">
+                    <span>Max: <strong id="max-ph" class="text-emerald-400">--</strong></span>
+                    <span>Min: <strong id="min-ph" class="text-blue-400">--</strong></span>
+                </div>
+            </div>
+
+            <!-- 3. CHART DO -->
+            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-xl flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-semibold text-cyan-400 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-cyan-500 rounded-full"></span> Oksigen Terlarut (DO)
+                        </h3>
+                        <div class="text-right">
+                            <span id="val-do" class="text-xl font-bold text-white">-- mg/L</span>
+                        </div>
+                    </div>
+                    <div class="relative h-[220px] w-full">
+                        <canvas id="chartDo"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between text-xs text-slate-400">
+                    <span>Max: <strong id="max-do" class="text-cyan-400">--</strong> mg/L</span>
+                    <span>Min: <strong id="min-do" class="text-blue-400">--</strong> mg/L</span>
+                </div>
+            </div>
+
+            <!-- 4. CHART TDS -->
+            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-xl flex flex-col justify-between">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-semibold text-amber-400 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-amber-500 rounded-full"></span> Total Dissolved Solids (TDS)
+                        </h3>
+                        <div class="text-right">
+                            <span id="val-tds" class="text-xl font-bold text-white">-- ppm</span>
+                        </div>
+                    </div>
+                    <div class="relative h-[220px] w-full">
+                        <canvas id="chartTds"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between text-xs text-slate-400">
+                    <span>Max: <strong id="max-tds" class="text-amber-400">--</strong> ppm</span>
+                    <span>Min: <strong id="min-tds" class="text-blue-400">--</strong> ppm</span>
+                </div>
+            </div>
+
+            <!-- 5. CHART TURBIDITY -->
+            <div class="bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-xl flex flex-col justify-between lg:col-span-2">
+                <div>
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-sm font-semibold text-purple-400 uppercase tracking-wider flex items-center gap-2">
+                            <span class="w-2.5 h-2.5 bg-purple-500 rounded-full"></span> Kekeruhan (Turbidity)
+                        </h3>
+                        <div class="text-right">
+                            <span id="val-turbidity" class="text-xl font-bold text-white">-- NTU</span>
+                        </div>
+                    </div>
+                    <div class="relative h-[220px] w-full">
+                        <canvas id="chartTurbidity"></canvas>
+                    </div>
+                </div>
+                <div class="mt-4 pt-3 border-t border-slate-700/60 flex justify-between text-xs text-slate-400">
+                    <span>Max: <strong id="max-turbidity" class="text-purple-400">--</strong> NTU</span>
+                    <span>Min: <strong id="min-turbidity" class="text-blue-400">--</strong> NTU</span>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- FILTER WAKTU DI BAGIAN BAWAH -->
+        <div class="flex flex-col sm:flex-row items-center justify-between bg-slate-800 border border-slate-700 p-5 rounded-2xl shadow-xl gap-4">
+            <div>
+                <h4 class="text-sm font-semibold text-white">Pengaturan Rentang Waktu Analisis</h4>
+                <p class="text-slate-400 text-xs mt-0.5">Pilih periode historis data untuk memperbarui seluruh grafik di atas</p>
+            </div>
+            <div class="flex flex-wrap gap-2">
+                <button onclick="changeRange(1)" id="btn-1" class="px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition shadow-lg shadow-indigo-500/20">1 Jam Terakhir</button>
+                <button onclick="changeRange(3)" id="btn-3" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-700 text-slate-300 hover:bg-slate-600 transition">3 Jam Terakhir</button>
+                <button onclick="changeRange(6)" id="btn-6" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-700 text-slate-300 hover:bg-slate-600 transition">6 Jam Terakhir</button>
+                <button onclick="changeRange(24)" id="btn-24" class="px-4 py-2 text-xs font-semibold rounded-lg bg-slate-700 text-slate-300 hover:bg-slate-600 transition">1 Hari Terakhir</button>
+            </div>
+        </div>
+
+    </div>
+
+    <script>
+        const SUPABASE_URL = "https://fasqjrifsdfflbcjobck.supabase.co";
+        const SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhc3Fqcmlmc2RmZmxiY2pvYmNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc4MzQwOTksImV4cCI6MjEwMzQxMDA5OX0.nCPR1_YiJNASzY8QwPKYqgcLSJgzTJo72a-it6skBhA";
+
+        let currentTimeRange = 1;
+        let latestFetchedData = []; // Menyimpan data mentah untuk export CSV
+
+        const createChart = (ctxId, color, suggestedMin = null, suggestedMax = null, forceMin = null, forceMax = null) => {
+            const ctx = document.getElementById(ctxId).getContext('2d');
+            let yConfig = {
+                ticks: { color: '#94a3b8', font: { size: 10 } },
+                grid: { color: '#334155' }
+            };
+
+            if (forceMin !== null) yConfig.min = forceMin;
+            if (forceMax !== null) yConfig.max = forceMax;
+            if (suggestedMin !== null) yConfig.suggestedMin = suggestedMin;
+            if (suggestedMax !== null) yConfig.suggestedMax = suggestedMax;
+
+            return new Chart(ctx, {
+                type: 'line',
+                data: { labels: [], datasets: [{ borderColor: color, backgroundColor: color, data: [], tension: 0.3, fill: false }] },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        x: { ticks: { color: '#94a3b8', font: { size: 10 } }, grid: { color: '#334155' } },
+                        y: yConfig
+                    }
+                }
+            });
+        };
+
+        const chartSuhu = createChart('chartSuhu', '#f43f5e', 20, 40);
+        const chartPh = createChart('chartPh', '#10b981', null, null, 0, 14);
+        const chartDo = createChart('chartDo', '#06b6d4', 0, 12, 0, null);
+        const chartTds = createChart('chartTds', '#f59e0b', 0, null, 0, null);
+        const chartTurbidity = createChart('chartTurbidity', '#a855f7', 0, null, 0, null);
+
+        function changeRange(hours) {
+            currentTimeRange = hours;
+            document.querySelectorAll('button').forEach(btn => {
+                if(btn.id.startsWith('btn-')) {
+                    btn.className = "px-4 py-2 text-xs font-semibold rounded-lg bg-slate-700 text-slate-300 hover:bg-slate-600 transition";
+                }
+            });
+            document.getElementById('btn-' + hours).className = "px-4 py-2 text-xs font-semibold rounded-lg bg-indigo-600 text-white transition shadow-lg shadow-indigo-500/20";
+            fetchData(hours);
+        }
+
+        async function fetchData(hours) {
+            let pastTime = new Date(new Date().getTime() - (hours * 60 * 60 * 1000)).toISOString();
+
+            try {
+                let response = await fetch(`${SUPABASE_URL}/rest/v1/sensor_logs?created_at=gte.${pastTime}&order=created_at.asc`, {
+                    headers: {
+                        "apikey": SUPABASE_KEY,
+                        "Authorization": `Bearer ${SUPABASE_KEY}`
+                    }
+                });
+
+                let data = await response.json();
+                latestFetchedData = data; // Simpan data untuk CSV
+
+                if (data.length > 0) {
+                    let latest = data[data.length - 1];
+                    document.getElementById("val-suhu").innerText = latest.suhu + " °C";
+                    document.getElementById("val-ph").innerText = latest.ph;
+                    document.getElementById("val-do").innerText = latest.do_val + " mg/L";
+                    document.getElementById("val-tds").innerText = latest.tds + " ppm";
+                    document.getElementById("val-turbidity").innerText = latest.turbidity + " NTU";
+
+                    calcStats(data);
+
+                    let labels = data.map(row => new Date(row.created_at).toLocaleTimeString('id-ID', { hour12: false }));
+
+                    chartSuhu.data.labels = labels;
+                    chartSuhu.data.datasets[0].data = data.map(row => row.suhu);
+                    chartSuhu.update();
+
+                    chartPh.data.labels = labels;
+                    chartPh.data.datasets[0].data = data.map(row => row.ph);
+                    chartPh.update();
+
+                    chartDo.data.labels = labels;
+                    chartDo.data.datasets[0].data = data.map(row => row.do_val);
+                    chartDo.update();
+
+                    chartTds.data.labels = labels;
+                    chartTds.data.datasets[0].data = data.map(row => row.tds);
+                    chartTds.update();
+
+                    chartTurbidity.data.labels = labels;
+                    chartTurbidity.data.datasets[0].data = data.map(row => row.turbidity);
+                    chartTurbidity.update();
+                }
+            } catch (error) {
+                console.error("Gagal mengambil data:", error);
+            }
+        }
+
+        function calcStats(data) {
+            let suhus = data.map(d => d.suhu);
+            let phs = data.map(d => d.ph);
+            let dos = data.map(d => d.do_val);
+            let tdss = data.map(d => d.tds);
+            let turbis = data.map(d => d.turbidity);
+
+            document.getElementById("max-suhu").innerText = Math.max(...suhus).toFixed(1);
+            document.getElementById("min-suhu").innerText = Math.min(...suhus).toFixed(1);
+
+            document.getElementById("max-ph").innerText = Math.max(...phs).toFixed(2);
+            document.getElementById("min-ph").innerText = Math.min(...phs).toFixed(2);
+
+            document.getElementById("max-do").innerText = Math.max(...dos).toFixed(2);
+            document.getElementById("min-do").innerText = Math.min(...dos).toFixed(2);
+
+            document.getElementById("max-tds").innerText = Math.max(...tdss).toFixed(0);
+            document.getElementById("min-tds").innerText = Math.min(...tdss).toFixed(0);
+
+            document.getElementById("max-turbidity").innerText = Math.max(...turbis).toFixed(1);
+            document.getElementById("min-turbidity").innerText = Math.min(...turbis).toFixed(1);
+        }
+
+        // Fungsi Download CSV dengan Waktu Lokal & Kolom TDS Lengkap
+        function downloadCSV() {
+            if (latestFetchedData.length === 0) {
+                alert("Tidak ada data untuk di-download pada rentang waktu ini!");
+                return;
+            }
+
+            let csvContent = "data:text/csv;charset=utf-8,ID,Waktu,Suhu (C),pH,DO (mg/L),TDS (ppm),Turbidity (NTU)\r\n";
+            
+            latestFetchedData.forEach(row => {
+                let localTime = new Date(row.created_at).toLocaleString('id-ID', { hour12: false });
+
+                let rowData = [
+                    row.id, 
+                    `"${localTime}"`, 
+                    row.suhu, 
+                    row.ph, 
+                    row.do_val, 
+                    row.tds,       // Kolom TDS sudah dimasukkan dengan benar
+                    row.turbidity
+                ];
+                csvContent += rowData.join(",") + "\r\n";
+            });
+
+            let encodedUri = encodeURI(csvContent);
+            let link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `water_monitoring_data_${currentTimeRange}h.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        fetchData(currentTimeRange);
+        setInterval(() => fetchData(currentTimeRange), 10000);
+    </script>
+</body>
+</html>
