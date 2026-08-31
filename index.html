@@ -13,256 +13,331 @@
 </head>
 <body class="bg-gray-100 font-sans leading-normal tracking-normal">
 
-    <!-- Header / Navbar -->
+    <!-- Header / Navbar dengan Tab Navigasi -->
     <header class="bg-blue-800 text-white shadow-md py-4 px-6 mb-6">
-        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center">
+        <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
             <h1 class="text-2xl font-bold">🌊 Water Quality Monitoring - Sungai Mahakam</h1>
-            <span class="text-sm bg-blue-700 px-3 py-1 rounded-full mt-2 md:mt-0">ESP32-S3 Live IoT Dashboard</span>
+            
+            <!-- Tombol Navigasi Tab -->
+            <div class="flex bg-blue-900 p-1 rounded-lg">
+                <button id="nav-live" onclick="switchTab('live')" class="px-4 py-2 rounded-md font-semibold text-sm transition bg-white text-blue-900 shadow">
+                    🔴 Live Real-time
+                </button>
+                <button id="nav-archive" onclick="switchTab('archive')" class="px-4 py-2 rounded-md font-semibold text-sm transition text-white hover:bg-blue-800">
+                    📂 Arsip & Download Data
+                </button>
+            </div>
         </div>
     </header>
 
     <main class="container mx-auto px-6 mb-12">
 
-        <!-- PANEL FILTER TANGGAL & DOWNLOAD CSV -->
-        <div class="bg-white rounded-lg shadow p-4 mb-6 flex flex-col md:flex-row items-center justify-between gap-4">
-            <div class="flex flex-wrap items-center gap-3 w-full md:w-auto">
-                <span class="font-semibold text-gray-700">Filter Tanggal:</span>
-                <div class="flex items-center gap-2">
-                    <label class="text-sm text-gray-600">Dari:</label>
-                    <input type="date" id="startDate" class="border rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+        <!-- ================= TAB 1: LIVE REAL-TIME ================= -->
+        <section id="tab-content-live" class="space-y-6">
+            <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg shadow-sm flex justify-between items-center">
+                <div>
+                    <h2 class="font-bold text-blue-900">Mode Pemantauan Langsung (Live Feed)</h2>
+                    <p class="text-sm text-blue-700">Menampilkan data pembacaan sensor terbaru dari ESP32-S3 secara otomatis setiap beberapa detik.</p>
                 </div>
-                <div class="flex items-center gap-2">
-                    <label class="text-sm text-gray-600">Sampai:</label>
-                    <input type="date" id="endDate" class="border rounded px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
+                    <span class="w-2 h-2 mr-1.5 bg-green-500 rounded-full animate-pulse"></span> Live Connected
+                </span>
+            </div>
+
+            <!-- Kartu Statistik Real-time -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+                <div class="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
+                    <p class="text-gray-500 text-sm">Suhu Air</p>
+                    <h3 id="val-suhu" class="text-2xl font-bold text-gray-800">-- °C</h3>
                 </div>
-                <button onclick="applyDateFilter()" class="bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded transition">
-                    Terapkan Filter
-                </button>
-                <button onclick="resetDateFilter()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 text-sm font-semibold px-3 py-2 rounded transition">
-                    Reset
-                </button>
+                <div class="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
+                    <p class="text-gray-500 text-sm">pH Aktual</p>
+                    <h3 id="val-ph" class="text-2xl font-bold text-gray-800">--</h3>
+                </div>
+                <div class="bg-white p-4 rounded-lg shadow border-l-4 border-teal-500">
+                    <p class="text-gray-500 text-sm">Oksigen Terlarut (DO)</p>
+                    <h3 id="val-do" class="text-2xl font-bold text-gray-800">-- mg/L</h3>
+                </div>
+                <div class="bg-white p-4 rounded-lg shadow border-l-4 border-yellow-500">
+                    <p class="text-gray-500 text-sm">TDS</p>
+                    <h3 id="val-tds" class="text-2xl font-bold text-gray-800">-- ppm</h3>
+                </div>
+                <div class="bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
+                    <p class="text-gray-500 text-sm">Kekeruhan (Turbidity)</p>
+                    <h3 id="val-turbidity" class="text-2xl font-bold text-gray-800">-- NTU</h3>
+                </div>
             </div>
-            <div>
-                <button onclick="downloadFilteredCSV()" class="bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded shadow transition flex items-center gap-2">
-                    📥 Download CSV Terpilih
-                </button>
-            </div>
-        </div>
 
-        <!-- Kartu Statistik Real-time -->
-        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4 mb-6">
-            <div class="bg-white p-4 rounded-lg shadow border-l-4 border-blue-500">
-                <p class="text-gray-500 text-sm">Suhu Air</p>
-                <h3 id="val-suhu" class="text-2xl font-bold text-gray-800">-- °C</h3>
+            <!-- Grafik Live Terpisah Masing-masing Sensor -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div class="bg-white rounded-lg shadow p-5">
+                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">🌡️ Live Suhu Air (°C)</h3>
+                    <div class="relative h-64"><canvas id="chartSuhu"></canvas></div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-5">
+                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">🧪 Live pH Aktual</h3>
+                    <div class="relative h-64"><canvas id="chartPh"></canvas></div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-5">
+                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">💧 Live DO (mg/L)</h3>
+                    <div class="relative h-64"><canvas id="chartDo"></canvas></div>
+                </div>
+                <div class="bg-white rounded-lg shadow p-5">
+                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">⚡ Live TDS (ppm)</h3>
+                    <div class="relative h-64"><canvas id="chartTds"></canvas></div>
+                </div>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border-l-4 border-green-500">
-                <p class="text-gray-500 text-sm">pH Aktual</p>
-                <h3 id="val-ph" class="text-2xl font-bold text-gray-800">--</h3>
+            <div class="bg-white rounded-lg shadow p-5">
+                <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">🌊 Live Kekeruhan / Turbidity (NTU) - Sungai Mahakam</h3>
+                <div class="relative h-72"><canvas id="chartTurbidity"></canvas></div>
             </div>
-            <div class="bg-white p-4 rounded-lg shadow border-l-4 border-teal-500">
-                <p class="text-gray-500 text-sm">Oksigen Terlarut (DO)</p>
-                <h3 id="val-do" class="text-2xl font-bold text-gray-800">-- mg/L</h3>
-            </div>
-            <div class="bg-white p-4 rounded-lg shadow border-l-4 border-yellow-500">
-                <p class="text-gray-500 text-sm">TDS</p>
-                <h3 id="val-tds" class="text-2xl font-bold text-gray-800">-- ppm</h3>
-            </div>
-            <div class="bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
-                <p class="text-gray-500 text-sm">Kekeruhan (Turbidity)</p>
-                <h3 id="val-turbidity" class="text-2xl font-bold text-gray-800">-- NTU</h3>
-            </div>
-        </div>
+        </section>
 
-        <!-- Grafik Interaktif -->
-        <div class="bg-white rounded-lg shadow p-6 mb-6">
-            <h2 class="text-xl font-bold text-gray-800 mb-4">Grafik Parameter Kualitas Air</h2>
-            <div class="relative h-96">
-                <canvas id="sensorChart"></canvas>
-            </div>
-        </div>
 
-        <!-- Tabel Riwayat Data -->
-        <div class="bg-white rounded-lg shadow p-6 overflow-hidden">
-            <div class="flex justify-between items-center mb-4">
-                <h2 class="text-xl font-bold text-gray-800">Tabel Riwayat Log Sensor</h2>
-                <span id="dataCount" class="text-sm text-gray-500">Menampilkan data terbaru</span>
+        <!-- ================= TAB 2: ARSIP & DOWNLOAD DATA ================= -->
+        <section id="tab-content-archive" class="hidden space-y-6">
+            <div class="bg-white rounded-lg shadow p-6">
+                <h2 class="text-xl font-bold text-gray-800 mb-2">Pencarian & Unduh Arsip Data</h2>
+                <p class="text-sm text-gray-600 mb-4">Pilih rentang tanggal untuk melihat tabel historis dan mengunduh laporan format CSV. Tanggal dengan latar belakang terang menunjukkan ada data terekam, sedangkan agak gelap/redup menandakan tidak ada data.</p>
+
+                <!-- Panel Filter Tanggal -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 items-end bg-gray-50 p-4 rounded-lg border">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Mulai:</label>
+                        <input type="date" id="startDate" onchange="checkDateAvailability(this.value, 'start-indicator')" class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                        <span id="start-indicator" class="text-xs mt-1 block text-gray-400">Status: Belum dipilih</span>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-600 mb-1">Tanggal Akhir:</label>
+                        <input type="date" id="endDate" onchange="checkDateAvailability(this.value, 'end-indicator')" class="w-full border rounded px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500">
+                        <span id="end-indicator" class="text-xs mt-1 block text-gray-400">Status: Belum dipilih</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="applyArchiveFilter()" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold px-4 py-2 rounded transition">
+                            Cari Data
+                        </button>
+                        <button onclick="resetArchiveFilter()" class="bg-gray-300 hover:bg-gray-400 text-gray-800 text-sm font-semibold px-3 py-2 rounded transition">
+                            Reset
+                        </button>
+                    </div>
+                    <div>
+                        <button onclick="downloadArchiveCSV()" class="w-full bg-green-600 hover:bg-green-700 text-white text-sm font-semibold px-4 py-2 rounded shadow transition flex items-center justify-center gap-2">
+                            📥 Download CSV
+                        </button>
+                    </div>
+                </div>
             </div>
-            <div class="overflow-x-auto max-h-96">
-                <table class="w-full text-left border-collapse">
-                    <thead>
-                        <tr class="bg-gray-200 text-gray-700 text-sm sticky top-0">
-                            <th class="p-3">Waktu</th>
-                            <th class="p-3">Suhu (°C)</th>
-                            <th class="p-3">pH</th>
-                            <th class="p-3">DO (mg/L)</th>
-                            <th class="p-3">TDS (ppm)</th>
-                            <th class="p-3">Turbidity (NTU)</th>
-                        </tr>
-                    </thead>
-                    <tbody id="dataTableBody" class="text-sm text-gray-600 divide-y divide-gray-100">
-                        <!-- Data akan dimasukkan secara dinamis via JavaScript -->
-                    </tbody>
-                </table>
+
+            <!-- Tabel Hasil Arsip -->
+            <div class="bg-white rounded-lg shadow p-6 overflow-hidden">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-lg font-bold text-gray-800">Tabel Hasil Arsip</h3>
+                    <span id="archiveDataCount" class="text-sm text-gray-500">Silakan pilih tanggal dan klik Cari Data</span>
+                </div>
+                <div class="overflow-x-auto max-h-[500px]">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-gray-200 text-gray-700 text-sm sticky top-0">
+                                <th class="p-3">Waktu</th>
+                                <th class="p-3">Suhu (°C)</th>
+                                <th class="p-3">pH</th>
+                                <th class="p-3">DO (mg/L)</th>
+                                <th class="p-3">TDS (ppm)</th>
+                                <th class="p-3">Turbidity (NTU)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="archiveTableBody" class="text-sm text-gray-600 divide-y divide-gray-100">
+                            <tr>
+                                <td colspan="6" class="p-6 text-center text-gray-400">Belum ada data yang dimuat.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
             </div>
-        </div>
+        </section>
 
     </main>
 
-    <!-- Skrip Logika Dashboard & Supabase -->
+    <!-- Skrip Logika Dashboard -->
     <script>
-        // Konfigurasi Supabase Client
         const supabaseUrl = 'https://fasqjrifsdfflbcjobck.supabase.co';
         const supabaseKey = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZhc3Fqcmlmc2RmZmxiY2pvYmNrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODc4MzQwOTksImV4cCI6MjEwMzQxMDA5OX0.nCPR1_YiJNASzY8QwPKYqgcLSJgzTJo72a-it6skBhA';
         const _supabase = supabase.createClient(supabaseUrl, supabaseKey);
 
-        let globalDataCache = []; // Menyimpan data hasil fetch terakhir
+        let archiveDataCache = [];
+        let liveInterval = null;
 
-        // Inisialisasi Grafik Chart.js
-        const ctx = document.getElementById('sensorChart').getContext('2d');
-        const sensorChart = new Chart(ctx, {
-            type: 'line',
-            data: {
-                labels: [],
-                datasets: [
-                    { label: 'Suhu (°C)', borderColor: '#3b82f6', data: [], yAxisID: 'y', tension: 0.2 },
-                    { label: 'pH', borderColor: '#10b981', data: [], yAxisID: 'y1', tension: 0.2 },
-                    { label: 'DO (mg/L)', borderColor: '#14b8a6', data: [], yAxisID: 'y', tension: 0.2 },
-                    { label: 'TDS (ppm)', borderColor: '#f59e0b', data: [], yAxisID: 'y2', hidden: true, tension: 0.2 },
-                    { label: 'Turbidity (NTU)', borderColor: '#8b5cf6', data: [], yAxisID: 'y3', tension: 0.2 }
-                ]
-            },
-            options: {
-                responsive: true,
-                maintainAspectRatio: false,
-                scales: {
-                    y: { type: 'linear', display: true, position: 'left', title: { display: true, text: 'Suhu / DO' } },
-                    y1: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'pH' } },
-                    y2: { type: 'linear', display: false, position: 'right' },
-                    y3: { type: 'linear', display: true, position: 'right', grid: { drawOnChartArea: false }, title: { display: true, text: 'NTU' } }
-                }
-            }
-        });
+        // Inisialisasi Chart Live
+        const createSingleChart = (elementId, labelName, borderColorHex) => {
+            return new Chart(document.getElementById(elementId).getContext('2d'), {
+                type: 'line',
+                data: { labels: [], datasets: [{ label: labelName, data: [], borderColor: borderColorHex, backgroundColor: borderColorHex + '22', borderWidth: 2, fill: true, tension: 0.2 }] },
+                options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { x: { grid: { display: false } }, y: { beginAtZero: false } } }
+            });
+        };
 
-        // Ambil Data dari Supabase
-        async function fetchSensorData(startDate = null, endDate = null) {
-            let query = _supabase.from('sensor_logs').select('*').order('created_at', { ascending: false }).limit(100);
+        const chartSuhu = createSingleChart('chartSuhu', 'Suhu (°C)', '#3b82f6');
+        const chartPh = createSingleChart('chartPh', 'pH', '#10b981');
+        const chartDo = createSingleChart('chartDo', 'DO (mg/L)', '#14b8a6');
+        const chartTds = createSingleChart('chartTds', 'TDS (ppm)', '#f59e0b');
+        const chartTurbidity = createSingleChart('chartTurbidity', 'Turbidity (NTU)', '#8b5cf6');
 
-            if (startDate && endDate) {
-                // Format rentang tanggal pencarian database (dari jam 00:00:00 sampai 23:59:59)
-                let startISO = startDate + 'T00:00:00';
-                let endISO = endDate + 'T23:59:59';
-                query = query.gte('created_at', startISO).lte('created_at', endISO);
-            }
+        // Navigasi Tab
+        function switchTab(tabName) {
+            let liveSec = document.getElementById('tab-content-live');
+            let archiveSec = document.getElementById('tab-content-archive');
+            let navLive = document.getElementById('nav-live');
+            let navArchive = document.getElementById('nav-archive');
 
-            let { data, error } = await query;
-
-            if (error) {
-                console.error('Gagal mengambil data:', error);
-                return;
-            }
-
-            if (data && data.length > 0) {
-                globalDataCache = data;
-                updateDashboard(data.slice().reverse()); // Urutkan kronologis untuk grafik
+            if (tabName === 'live') {
+                liveSec.classList.remove('hidden');
+                archiveSec.classList.add('hidden');
+                navLive.className = "px-4 py-2 rounded-md font-semibold text-sm transition bg-white text-blue-900 shadow";
+                navArchive.className = "px-4 py-2 rounded-md font-semibold text-sm transition text-white hover:bg-blue-800";
+                startLiveFetcher();
             } else {
-                alert('Tidak ada data pada rentang tanggal tersebut.');
+                liveSec.classList.add('hidden');
+                archiveSec.classList.remove('hidden');
+                navArchive.className = "px-4 py-2 rounded-md font-semibold text-sm transition bg-white text-blue-900 shadow";
+                navLive.className = "px-4 py-2 rounded-md font-semibold text-sm transition text-white hover:bg-blue-800";
+                if (liveInterval) clearInterval(liveInterval);
             }
         }
 
-        // Perbarui Tampilan UI (Kartu, Grafik, dan Tabel)
-        function updateDashboard(data) {
-            let labels = [];
-            let suhuArr = [], phArr = [], doArr = [], tdsArr = [], ntuArr = [];
+        // --- LIVE DATA FETCHER ---
+        async function fetchLiveData() {
+            let { data, error } = await _supabase.from('sensor_logs').select('*').order('created_at', { ascending: false }).limit(20);
+            if (error || !data || data.length === 0) return;
+
+            let revData = data.slice().reverse();
+            let labels = revData.map(r => new Date(r.created_at).toLocaleTimeString('id-ID'));
             
-            let tableBody = document.getElementById('dataTableBody');
-            tableBody.innerHTML = '';
-
-            data.forEach((row, index) => {
-                let timeString = new Date(row.created_at).toLocaleString('id-ID');
-                labels.push(timeString);
-                suhuArr.push(row.suhu);
-                phArr.push(row.ph);
-                doArr.push(row.do_val);
-                tdsArr.push(row.tds);
-                ntuArr.push(row.turbidity);
-
-                // Masukkan baris ke tabel riwayat (tampilkan urutan terbaru di atas)
-                if (index === data.length - 1 || data.length <= 50) {
-                    let tr = document.createElement('tr');
-                    tr.className = "hover:bg-gray-50 border-b border-gray-100";
-                    tr.innerHTML = `
-                        <td class="p-3">${timeString}</td>
-                        <td class="p-3">${row.suhu}</td>
-                        <td class="p-3">${row.ph}</td>
-                        <td class="p-3">${row.do_val}</td>
-                        <td class="p-3">${row.tds}</td>
-                        <td class="p-3 font-semibold text-purple-600">${row.turbidity}</td>
-                    `;
-                    tableBody.prepend(tr);
-                }
-            });
-
-            // Update Kartu Nilai Real-time (ambil data paling akhir)
-            let latest = data[data.length - 1];
+            let latest = data[0];
             document.getElementById('val-suhu').innerText = latest.suhu + ' °C';
             document.getElementById('val-ph').innerText = latest.ph;
             document.getElementById('val-do').innerText = latest.do_val + ' mg/L';
             document.getElementById('val-tds').innerText = latest.tds + ' ppm';
             document.getElementById('val-turbidity').innerText = latest.turbidity + ' NTU';
-            document.getElementById('dataCount').innerText = `Total ${data.length} data ditampilkan`;
 
-            // Update Grafik
-            sensorChart.data.labels = labels;
-            sensorChart.data.datasets[0].data = suhuArr;
-            sensorChart.data.datasets[1].data = phArr;
-            sensorChart.data.datasets[2].data = doArr;
-            sensorChart.data.datasets[3].data = tdsArr;
-            sensorChart.data.datasets[4].data = ntuArr;
-            sensorChart.update();
+            chartSuhu.data.labels = labels; chartSuhu.data.datasets[0].data = revData.map(r => r.suhu); chartSuhu.update();
+            chartPh.data.labels = labels; chartPh.data.datasets[0].data = revData.map(r => r.ph); chartPh.update();
+            chartDo.data.labels = labels; chartDo.data.datasets[0].data = revData.map(r => r.do_val); chartDo.update();
+            chartTds.data.labels = labels; chartTds.data.datasets[0].data = revData.map(r => r.tds); chartTds.update();
+            chartTurbidity.data.labels = labels; chartTurbidity.data.datasets[0].data = revData.map(r => r.turbidity); chartTurbidity.update();
         }
 
-        // Tombol Filter Ditekan
-        function applyDateFilter() {
+        function startLiveFetcher() {
+            fetchLiveData();
+            if (liveInterval) clearInterval(liveInterval);
+            liveInterval = setInterval(fetchLiveData, 10000);
+        }
+
+        // --- ARSITEKTUR CEK KETERSEDIAAN TANGGAL ---
+        async function checkDateAvailability(dateStr, indicatorId) {
+            let indicator = document.getElementById(indicatorId);
+            let inputField = indicator.previousElementSibling;
+
+            if (!dateStr) {
+                indicator.innerText = "Status: Belum dipilih";
+                indicator.className = "text-xs mt-1 block text-gray-400";
+                inputField.style.backgroundColor = "white";
+                return;
+            }
+
+            let startISO = dateStr + 'T00:00:00';
+            let endISO = dateStr + 'T23:59:59';
+
+            let { count, error } = await _supabase.from('sensor_logs').select('*', { count: 'exact', head: true }).gte('created_at', startISO).lte('created_at', endISO);
+
+            if (!error && count > 0) {
+                indicator.innerText = `Status: Ada data (${count} rekaman)`;
+                indicator.className = "text-xs mt-1 block text-green-600 font-semibold";
+                inputField.style.backgroundColor = "#ecfdf5"; // Terang (Hijau muda)
+            } else {
+                indicator.innerText = "Status: Tidak ada data pada tanggal ini";
+                indicator.className = "text-xs mt-1 block text-red-500 font-semibold";
+                inputField.style.backgroundColor = "#fef2f2"; // Agak gelap/redup (Merah muda pudar)
+            }
+        }
+
+        // --- ARSIP & DOWNLOAD FILTER ---
+        async function applyArchiveFilter() {
             let start = document.getElementById('startDate').value;
             let end = document.getElementById('endDate').value;
             if (!start || !end) {
-                alert('Silakan pilih tanggal awal dan tanggal akhir terlebih dahulu.');
+                alert('Silakan pilih tanggal mulai dan tanggal akhir terlebih dahulu.');
                 return;
             }
-            fetchSensorData(start, end);
+
+            let startISO = start + 'T00:00:00';
+            let endISO = end + 'T23:59:59';
+
+            let { data, error } = await _supabase.from('sensor_logs').select('*').gte('created_at', startISO).lte('created_at', endISO).order('created_at', { ascending: false });
+
+            if (error) {
+                alert('Terjadi kesalahan saat memuat arsip.');
+                return;
+            }
+
+            archiveDataCache = data || [];
+            let tbody = document.getElementById('archiveTableBody');
+            tbody.innerHTML = '';
+
+            if (archiveDataCache.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-500">Tidak ada data ditemukan pada rentang tanggal tersebut.</td></tr>`;
+                document.getElementById('archiveDataCount').innerText = '0 data ditemukan';
+                return;
+            }
+
+            document.getElementById('archiveDataCount').innerText = `Ditemukan ${archiveDataCache.length} data`;
+            archiveDataCache.forEach(row => {
+                let tr = document.createElement('tr');
+                tr.className = "hover:bg-gray-50 border-b border-gray-100";
+                tr.innerHTML = `
+                    <td class="p-3">${new Date(row.created_at).toLocaleString('id-ID')}</td>
+                    <td class="p-3">${row.suhu}</td>
+                    <td class="p-3">${row.ph}</td>
+                    <td class="p-3">${row.do_val}</td>
+                    <td class="p-3">${row.tds}</td>
+                    <td class="p-3 font-semibold text-purple-600">${row.turbidity}</td>
+                `;
+                tbody.appendChild(tr);
+            });
         }
 
-        // Reset Filter
-        function resetDateFilter() {
+        function resetArchiveFilter() {
             document.getElementById('startDate').value = '';
             document.getElementById('endDate').value = '';
-            fetchSensorData();
+            document.getElementById('start-indicator').innerText = "Status: Belum dipilih";
+            document.getElementById('end-indicator').innerText = "Status: Belum dipilih";
+            document.getElementById('startDate').style.backgroundColor = "white";
+            document.getElementById('endDate').style.backgroundColor = "white";
+            archiveDataCache = [];
+            document.getElementById('archiveTableBody').innerHTML = `<tr><td colspan="6" class="p-6 text-center text-gray-400">Belum ada data yang dimuat.</td></tr>`;
+            document.getElementById('archiveDataCount').innerText = 'Silakan pilih tanggal dan klik Cari Data';
         }
 
-        // Fitur Download CSV Sesuai Data Terpilih
-        function downloadFilteredCSV() {
-            if (globalDataCache.length === 0) {
-                alert('Tidak ada data untuk diunduh.');
+        function downloadArchiveCSV() {
+            if (archiveDataCache.length === 0) {
+                alert('Belum ada data arsip yang dimuat atau data kosong. Silakan cari tanggal yang valid terlebih dahulu.');
                 return;
             }
 
             let csvContent = "data:text/csv;charset=utf-8,Waktu,Suhu (C),pH,DO (mg/L),TDS (ppm),Turbidity (NTU)\r\n";
-            globalDataCache.forEach(row => {
-                let rowData = [row.created_at, row.suhu, row.ph, row.do_val, row.tds, row.turbidity];
-                csvContent += rowData.join(",") + "\r\n";
+            archiveDataCache.forEach(row => {
+                csvContent += [row.created_at, row.suhu, row.ph, row.do_val, row.tds, row.turbidity].join(",") + "\r\n";
             });
 
             let encodedUri = encodeURI(csvContent);
             let link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `laporan_kualitas_air_mahakam_${new Date().toISOString().slice(0,10)}.csv`);
+            link.setAttribute("download", `arsip_kualitas_air_mahakam_${new Date().toISOString().slice(0,10)}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
         }
 
-        // Muat data awal saat halaman dibuka
-        fetchSensorData();
+        startLiveFetcher();
     </script>
 </body>
 </html>
