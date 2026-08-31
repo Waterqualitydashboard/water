@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard Monitoring Kualitas Air - Sungai Mahakam</title>
+    <title>Dashboard Monitoring Kualitas Air</title>
     <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Chart.js CDN -->
@@ -16,7 +16,7 @@
     <!-- Header / Navbar dengan Tab Navigasi -->
     <header class="bg-blue-800 text-white shadow-md py-4 px-6 mb-6">
         <div class="container mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
-            <h1 class="text-2xl font-bold">🌊 Water Quality Monitoring - Sungai Mahakam</h1>
+            <h1 class="text-2xl font-bold">🌊 Water Quality Monitoring Dashboard</h1>
             
             <!-- Tombol Navigasi Tab -->
             <div class="flex bg-blue-900 p-1 rounded-lg">
@@ -60,8 +60,8 @@
                     <h3 id="val-do" class="text-2xl font-bold text-gray-800">-- mg/L</h3>
                 </div>
                 <div class="bg-white p-4 rounded-lg shadow border-l-4 border-yellow-500">
-                    <p class="text-gray-500 text-sm">TDS</p>
-                    <h3 id="val-tds" class="text-2xl font-bold text-gray-800">-- ppm</h3>
+                    <p class="text-gray-500 text-sm">Konduktivitas</p>
+                    <h3 id="val-tds" class="text-2xl font-bold text-gray-800">-- mS/cm</h3>
                 </div>
                 <div class="bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
                     <p class="text-gray-500 text-sm">Kekeruhan (Turbidity)</p>
@@ -84,12 +84,12 @@
                     <div class="relative h-64"><canvas id="chartDo"></canvas></div>
                 </div>
                 <div class="bg-white rounded-lg shadow p-5">
-                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">⚡ Live TDS (ppm)</h3>
+                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">⚡ Live Konduktivitas (mS/cm)</h3>
                     <div class="relative h-64"><canvas id="chartTds"></canvas></div>
                 </div>
             </div>
             <div class="bg-white rounded-lg shadow p-5">
-                <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">🌊 Live Kekeruhan / Turbidity (NTU) - Sungai Mahakam</h3>
+                <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">🌊 Live Kekeruhan / Turbidity (NTU)</h3>
                 <div class="relative h-72"><canvas id="chartTurbidity"></canvas></div>
             </div>
         </section>
@@ -143,7 +143,7 @@
                                 <th class="p-3">Suhu (°C)</th>
                                 <th class="p-3">pH</th>
                                 <th class="p-3">DO (mg/L)</th>
-                                <th class="p-3">TDS (ppm)</th>
+                                <th class="p-3">Konduktivitas (mS/cm)</th>
                                 <th class="p-3">Turbidity (NTU)</th>
                             </tr>
                         </thead>
@@ -180,7 +180,7 @@
         const chartSuhu = createSingleChart('chartSuhu', 'Suhu (°C)', '#3b82f6');
         const chartPh = createSingleChart('chartPh', 'pH', '#10b981');
         const chartDo = createSingleChart('chartDo', 'DO (mg/L)', '#14b8a6');
-        const chartTds = createSingleChart('chartTds', 'TDS (ppm)', '#f59e0b');
+        const chartTds = createSingleChart('chartTds', 'Konduktivitas (mS/cm)', '#f59e0b');
         const chartTurbidity = createSingleChart('chartTurbidity', 'Turbidity (NTU)', '#8b5cf6');
 
         // Navigasi Tab
@@ -222,14 +222,12 @@
             let currentTime = new Date().getTime();
             let diffSeconds = (currentTime - lastTimestamp) / 1000;
 
-            // Jika data terakhir lebih dari 30 detik lalu, anggap alat mati/offline
             if (diffSeconds > 30) {
                 setDeviceOffline(liveIndicator, liveText, `Offline (${Math.round(diffSeconds)} detik lalu)`);
                 clearDashboardCards();
                 return;
             }
 
-            // Jika perangkat aktif (< 30 detik)
             liveIndicator.className = "w-2 h-2 mr-1.5 bg-green-500 rounded-full animate-pulse";
             liveText.innerText = "Live Connected (Online)";
 
@@ -239,7 +237,7 @@
             document.getElementById('val-suhu').innerText = latest.suhu + ' °C';
             document.getElementById('val-ph').innerText = latest.ph;
             document.getElementById('val-do').innerText = latest.do_val + ' mg/L';
-            document.getElementById('val-tds').innerText = latest.tds + ' ppm';
+            document.getElementById('val-tds').innerText = latest.tds + ' mS/cm';
             document.getElementById('val-turbidity').innerText = latest.turbidity + ' NTU';
 
             chartSuhu.data.labels = labels; chartSuhu.data.datasets[0].data = revData.map(r => r.suhu); chartSuhu.update();
@@ -288,11 +286,11 @@
             if (!error && count > 0) {
                 indicator.innerText = `Status: Ada data (${count} rekaman)`;
                 indicator.className = "text-xs mt-1 block text-green-600 font-semibold";
-                inputField.style.backgroundColor = "#ecfdf5"; // Terang (Hijau muda)
+                inputField.style.backgroundColor = "#ecfdf5";
             } else {
                 indicator.innerText = "Status: Tidak ada data pada tanggal ini";
                 indicator.className = "text-xs mt-1 block text-red-500 font-semibold";
-                inputField.style.backgroundColor = "#fef2f2"; // Agak gelap/redup (Merah muda pudar)
+                inputField.style.backgroundColor = "#fef2f2";
             }
         }
 
@@ -359,7 +357,7 @@
                 return;
             }
 
-            let csvContent = "data:text/csv;charset=utf-8,Waktu,Suhu (C),pH,DO (mg/L),TDS (ppm),Turbidity (NTU)\r\n";
+            let csvContent = "data:text/csv;charset=utf-8,Waktu,Suhu (C),pH,DO (mg/L),Konduktivitas (mS/cm),Turbidity (NTU)\r\n";
             archiveDataCache.forEach(row => {
                 csvContent += [row.created_at, row.suhu, row.ph, row.do_val, row.tds, row.turbidity].join(",") + "\r\n";
             });
@@ -367,7 +365,7 @@
             let encodedUri = encodeURI(csvContent);
             let link = document.createElement("a");
             link.setAttribute("href", encodedUri);
-            link.setAttribute("download", `arsip_kualitas_air_mahakam_${new Date().toISOString().slice(0,10)}.csv`);
+            link.setAttribute("download", `arsip_kualitas_air_${new Date().toISOString().slice(0,10)}.csv`);
             document.body.appendChild(link);
             link.click();
             document.body.removeChild(link);
