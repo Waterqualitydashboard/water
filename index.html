@@ -37,10 +37,11 @@
             <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg shadow-sm flex justify-between items-center">
                 <div>
                     <h2 class="font-bold text-blue-900">Mode Pemantauan Langsung (Live Feed)</h2>
-                    <p class="text-sm text-blue-700">Menampilkan data pembacaan sensor terbaru dari ESP32-S3 secara otomatis setiap beberapa detik.</p>
+                    <p class="text-sm text-blue-700">Menampilkan data pembacaan sensor terbaru dari ESP32-S3 secara otomatis.</p>
                 </div>
                 <span class="inline-flex items-center px-3 py-1 rounded-full text-xs font-semibold bg-green-100 text-green-800">
-                    <span class="w-2 h-2 mr-1.5 bg-green-500 rounded-full animate-pulse"></span> Live Connected
+                    <span id="live-status-badge" class="w-2 h-2 mr-1.5 bg-green-500 rounded-full animate-pulse"></span> 
+                    <span id="live-status-text">Live Connected</span>
                 </span>
             </div>
 
@@ -204,15 +205,37 @@
             }
         }
 
-        // --- LIVE DATA FETCHER ---
+        // --- LIVE DATA FETCHER DENGAN DETEKSI KEMATIAN PERANGKAT ---
         async function fetchLiveData() {
             let { data, error } = await _supabase.from('sensor_logs').select('*').order('created_at', { ascending: false }).limit(20);
-            if (error || !data || data.length === 0) return;
+            
+            let liveIndicator = document.getElementById('live-status-badge');
+            let liveText = document.getElementById('live-status-text');
+
+            if (error || !data || data.length === 0) {
+                setDeviceOffline(liveIndicator, liveText, "Tidak ada data");
+                return;
+            }
+
+            let latest = data[0];
+            let lastTimestamp = new Date(latest.created_at).getTime();
+            let currentTime = new Date().getTime();
+            let diffSeconds = (currentTime - lastTimestamp) / 1000;
+
+            // Jika data terakhir lebih dari 30 detik lalu, anggap alat mati/offline
+            if (diffSeconds > 30) {
+                setDeviceOffline(liveIndicator, liveText, `Offline (${Math.round(diffSeconds)} detik lalu)`);
+                clearDashboardCards();
+                return;
+            }
+
+            // Jika perangkat aktif (< 30 detik)
+            liveIndicator.className = "w-2 h-2 mr-1.5 bg-green-500 rounded-full animate-pulse";
+            liveText.innerText = "Live Connected (Online)";
 
             let revData = data.slice().reverse();
             let labels = revData.map(r => new Date(r.created_at).toLocaleTimeString('id-ID'));
             
-            let latest = data[0];
             document.getElementById('val-suhu').innerText = latest.suhu + ' °C';
             document.getElementById('val-ph').innerText = latest.ph;
             document.getElementById('val-do').innerText = latest.do_val + ' mg/L';
@@ -226,10 +249,23 @@
             chartTurbidity.data.labels = labels; chartTurbidity.data.datasets[0].data = revData.map(r => r.turbidity); chartTurbidity.update();
         }
 
+        function setDeviceOffline(indicator, textElem, statusMsg) {
+            indicator.className = "w-2 h-2 mr-1.5 bg-red-500 rounded-full";
+            textElem.innerText = `Alat Offline / Mati (${statusMsg})`;
+        }
+
+        function clearDashboardCards() {
+            document.getElementById('val-suhu').innerText = 'OFFLINE';
+            document.getElementById('val-ph').innerText = 'OFFLINE';
+            document.getElementById('val-do').innerText = 'OFFLINE';
+            document.getElementById('val-tds').innerText = 'OFFLINE';
+            document.getElementById('val-turbidity').innerText = 'OFFLINE';
+        }
+
         function startLiveFetcher() {
             fetchLiveData();
             if (liveInterval) clearInterval(liveInterval);
-            liveInterval = setInterval(fetchLiveData, 10000);
+            liveInterval = setInterval(fetchLiveData, 5000);
         }
 
         // --- ARSITEKTUR CEK KETERSEDIAAN TANGGAL ---
