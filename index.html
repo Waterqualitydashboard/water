@@ -61,7 +61,7 @@
                 </div>
                 <div class="bg-white p-4 rounded-lg shadow border-l-4 border-yellow-500">
                     <p class="text-gray-500 text-sm">Konduktivitas</p>
-                    <h3 id="val-tds" class="text-2xl font-bold text-gray-800">-- mS/cm</h3>
+                    <h3 id="val-tds" class="text-2xl font-bold text-gray-800">-- µS/cm</h3>
                 </div>
                 <div class="bg-white p-4 rounded-lg shadow border-l-4 border-purple-500">
                     <p class="text-gray-500 text-sm">Kekeruhan (Turbidity)</p>
@@ -84,7 +84,7 @@
                     <div class="relative h-64"><canvas id="chartDo"></canvas></div>
                 </div>
                 <div class="bg-white rounded-lg shadow p-5">
-                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">⚡ Live Konduktivitas (mS/cm)</h3>
+                    <h3 class="text-lg font-bold text-gray-800 mb-3 border-b pb-2">⚡ Live Konduktivitas (µS/cm)</h3>
                     <div class="relative h-64"><canvas id="chartTds"></canvas></div>
                 </div>
             </div>
@@ -143,7 +143,7 @@
                                 <th class="p-3">Suhu (°C)</th>
                                 <th class="p-3">pH</th>
                                 <th class="p-3">DO (mg/L)</th>
-                                <th class="p-3">Konduktivitas (mS/cm)</th>
+                                <th class="p-3">Konduktivitas (µS/cm)</th>
                                 <th class="p-3">Turbidity (NTU)</th>
                             </tr>
                         </thead>
@@ -180,7 +180,7 @@
         const chartSuhu = createSingleChart('chartSuhu', 'Suhu (°C)', '#3b82f6');
         const chartPh = createSingleChart('chartPh', 'pH', '#10b981');
         const chartDo = createSingleChart('chartDo', 'DO (mg/L)', '#14b8a6');
-        const chartTds = createSingleChart('chartTds', 'Konduktivitas (mS/cm)', '#f59e0b');
+        const chartTds = createSingleChart('chartTds', 'Konduktivitas (µS/cm)', '#f59e0b');
         const chartTurbidity = createSingleChart('chartTurbidity', 'Turbidity (NTU)', '#8b5cf6');
 
         // Navigasi Tab
@@ -237,7 +237,7 @@
             document.getElementById('val-suhu').innerText = latest.suhu + ' °C';
             document.getElementById('val-ph').innerText = latest.ph;
             document.getElementById('val-do').innerText = latest.do_val + ' mg/L';
-            document.getElementById('val-tds').innerText = latest.tds + ' mS/cm';
+            document.getElementById('val-tds').innerText = latest.tds + ' µS/cm';
             document.getElementById('val-turbidity').innerText = latest.turbidity + ' NTU';
 
             chartSuhu.data.labels = labels; chartSuhu.data.datasets[0].data = revData.map(r => r.suhu); chartSuhu.update();
@@ -357,7 +357,7 @@
                 return;
             }
 
-            let csvContent = "data:text/csv;charset=utf-8,Waktu,Suhu (C),pH,DO (mg/L),Konduktivitas (mS/cm),Turbidity (NTU)\r\n";
+            let csvContent = "data:text/csv;charset=utf-8,Waktu,Suhu (C),pH,DO (mg/L),Konduktivitas (uS/cm),Turbidity (NTU)\r\n";
             archiveDataCache.forEach(row => {
                 csvContent += [row.created_at, row.suhu, row.ph, row.do_val, row.tds, row.turbidity].join(",") + "\r\n";
             });
